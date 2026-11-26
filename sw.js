@@ -3,7 +3,7 @@
    Caches all core assets for offline use.
    Strategy: Cache-First for static assets, Network-First for HTML.
 ═══════════════════════════════════════════════════════════ */
-const CACHE_NAME = 'hak-portfolio-v8';
+const CACHE_NAME = 'hak-portfolio-v9';
 
 const STATIC_ASSETS = [
   '/',
@@ -15,7 +15,10 @@ const STATIC_ASSETS = [
 /* ── Install: pre-cache static assets ── */
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(STATIC_ASSETS))
+    // cache: 'reload' — tarayıcının HTTP önbelleğini (Pages: max-age=600) atla;
+    // yoksa yeni sürümün önbelleğine deploy öncesi eski dosya yazılabiliyor.
+    caches.open(CACHE_NAME).then(cache =>
+      cache.addAll(STATIC_ASSETS.map(u => new Request(u, { cache: 'reload' }))))
   );
   self.skipWaiting();
 });
@@ -62,7 +65,9 @@ self.addEventListener('fetch', event => {
   // sürüm anında gösteriliyor, arka planda tazeleniyor; sonraki açılışta güncel.
   event.respondWith(
     caches.match(request).then(cached => {
-      const fresh = fetch(request).then(res => {
+      // no-cache: arka plan tazelemesi HTTP önbelleğinden değil sunucudan
+      // (ETag ile koşullu istek, değişmediyse 304 — ucuz).
+      const fresh = fetch(request, { cache: 'no-cache' }).then(res => {
         if (res && res.status === 200) {
           const clone = res.clone();
           caches.open(CACHE_NAME).then(c => c.put(request, clone));
