@@ -1201,6 +1201,22 @@ function showToast(msg, type = 'success') {
     updateCarousel();
   });
 
+  // Dokunmatik ekranda kaydırarak geçiş (yatay hareket dikeyden baskınsa)
+  let touchX = null, touchY = null;
+  track.addEventListener('touchstart', e => {
+    touchX = e.touches[0].clientX;
+    touchY = e.touches[0].clientY;
+  }, { passive: true });
+  track.addEventListener('touchend', e => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    const dy = e.changedTouches[0].clientY - touchY;
+    touchX = touchY = null;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+    currentIndex += dx < 0 ? 1 : -1;
+    updateCarousel();
+  }, { passive: true });
+
   let resizeTimer;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);

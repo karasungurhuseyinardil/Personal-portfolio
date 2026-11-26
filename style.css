@@ -118,11 +118,21 @@ html {
     scroll-snap-type: y proximity;
 }
 
+/* Yatay taşma kökte kesiliyor. Yalnızca body'de overflow-x:hidden varken mobil
+   Chrome, ekran dışına itilmiş reveal animasyonlarını (translateX) sayfa
+   genişliğine sayıp 411px'lik ekranı 450px'e zoom-out ediyordu; menü butonu
+   ve yukarı-çık butonu sağdan kesiliyordu. clip, scroll kabı oluşturmadığı
+   için sticky/scroll davranışını bozmaz; hidden eski tarayıcılar için yedek. */
+html,
+body {
+    overflow-x: hidden;
+    overflow-x: clip;
+}
+
 body {
     font-family: var(--font);
     background: var(--clr-bg);
     color: var(--clr-txt);
-    overflow-x: hidden;
     line-height: 1.7;
     -webkit-font-smoothing: antialiased;
     transition: background var(--transition), color var(--transition);
@@ -2460,4 +2470,150 @@ body:has(input:hover, input:focus, textarea:hover, textarea:focus, select:hover,
             var(--clr-card) 100%);
     background-size: 800px 100%;
     animation: shimmer 1.4s infinite linear;
+}
+/* ═══════════════════════════════════════════════════════════
+   MOBİL DÜZEN (≤768px)
+   Dosyanın sonunda: üstteki bileşen kurallarını ezmesi gerekiyor.
+═══════════════════════════════════════════════════════════ */
+@media (max-width:768px) {
+
+    /* Bölümler masaüstünde ekran boyu; mobilde uzun bölümlerde işe yaramıyor,
+       kısa bölümlerde ise altta büyük boşluk bırakıyordu. Snap de telefonda
+       kaydırmayı yarıda yakalıyordu. */
+    html {
+        scroll-snap-type: none;
+    }
+
+    .section {
+        min-height: auto;
+        padding: 3rem 0;
+    }
+
+    .section-container,
+    .footer-container {
+        padding: 0 1.25rem;
+    }
+
+    .section-header {
+        margin-bottom: 2.25rem;
+    }
+
+    .section-title {
+        font-size: 1.85rem;
+    }
+
+    .section-sub {
+        font-size: .95rem;
+    }
+
+    /* Yandan kayarak gelen öğeler ekran dışına taşmasın: dikey giriş */
+    .js .reveal-left:not(.visible),
+    .js .reveal-right:not(.visible) {
+        transform: translateY(30px);
+    }
+
+    /* Ortalanmış sosyal ikonların üstüne biniyordu */
+    .scroll-indicator {
+        display: none;
+    }
+
+    /* Hero: ilk ekranda isim de görünsün */
+    .hero-section {
+        min-height: 100svh;
+    }
+
+    .hero-container {
+        padding: 2rem 1.25rem 3rem;
+        gap: 2rem;
+    }
+
+    /* Hakkımda: 4 istatistik 2x2, kompakt */
+    .about-stats-panel {
+        grid-template-columns: 1fr 1fr;
+        gap: .75rem;
+    }
+
+    .stat-card {
+        padding: 1.25rem .75rem;
+    }
+
+    .stat-num {
+        font-size: 2.1rem;
+    }
+
+    /* Deneyim: oklar kartın yanında değil altında; kart tam genişlik */
+    .carousel-wrapper {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: .75rem;
+    }
+
+    .carousel-container {
+        order: -1;
+        flex: 0 0 100%;
+        touch-action: pan-y;
+    }
+
+    .timeline-card {
+        padding: 1.25rem;
+    }
+
+    .timeline-header {
+        gap: .5rem;
+    }
+
+    .tl-date {
+        white-space: normal;
+    }
+
+    /* İletişim: uzun e-posta/URL kartı taşırmasın */
+    .contact-item {
+        padding: .85rem 1rem;
+        min-width: 0;
+    }
+
+    .ci-text {
+        min-width: 0;
+    }
+
+    .ci-value {
+        overflow-wrap: anywhere;
+    }
+
+    /* Footer: alt alta, yukarı-çık butonu üstüne binmesin */
+    .main-footer {
+        padding: 2rem 0 5.5rem;
+    }
+
+    .footer-container {
+        flex-direction: column;
+        gap: .75rem;
+    }
+
+    .back-top {
+        right: 1rem;
+        bottom: 1rem;
+    }
+}
+
+@media (max-width:480px) {
+    .hero-name {
+        font-size: 2rem;
+    }
+
+    .profile-wrap {
+        width: 210px;
+        height: 210px;
+    }
+
+    .profile-avatar {
+        width: 150px;
+        height: 150px;
+        font-size: 3rem;
+    }
+
+    /* üstteki ≤480 bloğu tek sütuna düşürüyordu; 2x2 kalsın */
+    .about-stats-panel {
+        grid-template-columns: 1fr 1fr;
+    }
 }
