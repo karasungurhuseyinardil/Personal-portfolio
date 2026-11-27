@@ -479,7 +479,7 @@ function startReveal() {
       card.style.cursor = 'pointer';
       card.addEventListener('click', (e) => {
         if (!e.target.closest('a')) {
-          window.open(url, '_blank');
+          window.open(url, '_blank', 'noopener');
         }
       });
       // Map overlay link
@@ -817,7 +817,7 @@ function showToast(msg, type = 'success') {
       'meta.desc':  'Backend & Full Stack Developer skilled in Java, .NET and React.',
       /* section tags */
       'about.tag':   '01 / about',   'skills.tag':  '02 / skills',
-      'exp.tag':     '03 / experience', 'proj.tag': '04 / projects', 'contact.tag': '05 / contact',
+      'exp.tag':     '03 / experience', 'proj.tag': '05 / projects', 'contact.tag': '06 / contact',
       /* section titles (HTML) */
       'about.title':   'About <span class="text-gradient">Me</span>',
       'skills.title':  'Tech <span class="text-gradient">Stack</span>',
@@ -897,7 +897,7 @@ function showToast(msg, type = 'success') {
       'page.title': 'Hüseyin Ardıl Karasungur — Geliştirici Portföyü',
       'meta.desc':  'Java, .NET ve React konularında uzman Backend & Full Stack Geliştirici.',
       'about.tag':   '01 / hakkımda',  'skills.tag':  '02 / beceriler',
-      'exp.tag':     '03 / deneyim',   'proj.tag':   '04 / projeler',  'contact.tag': '05 / iletişim',
+      'exp.tag':     '03 / deneyim',   'proj.tag':   '05 / projeler',  'contact.tag': '06 / iletişim',
       'about.title':   'Hakkımda',
       'skills.title':  'Teknoloji <span class="text-gradient">Yığını</span>',
       'exp.title':     'Çalışma <span class="text-gradient">Geçmişim</span>',
