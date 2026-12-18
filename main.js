@@ -1004,34 +1004,117 @@ function showToast(msg, type = 'success') {
 })();
 
 /* ═══════════════════════════════════════════════════════════
-   PIXEL BAND — hero altındaki piksel şerit
-   Sabit tohumlu sözde-rastgele: her yüklemede aynı desen çıkar,
-   sayfa kaydığında titremez. Renkler CSS değişkenlerinden
-   (--px-1..3) geldiği için tema değişince kendiliğinden uyar.
+   PIXEL BAND — hero altındaki hareketli piksel şerit (canvas)
+   Renkler CSS'teki --band-* değişkenlerinden okunuyor.
 ═══════════════════════════════════════════════════════════ */
 (function initPixelBand() {
-  const band = document.getElementById('pixelBand');
-  if (!band) return;
+  const host = document.getElementById('pixelBand');
+  if (!host) return;
 
-  const COLS = 120, ROWS = 14, CELL = 12;
-  let seed = 7;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  /* Dalgalı piksel bant. Her hücrenin rengi, bandın o sütundaki merkezine
+     uzaklığından geliyor: merkez koyu, kenara doğru açık, en dışta seyrek
+     kıvılcımlar. Merkez ve kalınlık yumuşak gürültüyle zamanla akıyor;
+     sayfa aşağı kaydıkça bant incelip dağılıyor. */
+  const canvas = document.createElement('canvas');
+  host.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
 
-  const rects = [];
-  for (let x = 0; x < COLS; x++) {
-    // Dalganın merkezi ve kalınlığı yavaşça değişiyor
-    const mid = ROWS / 2 + Math.sin(x / 11) * 2.2 + Math.sin(x / 4.3) * .8;
-    const half = 2.6 + Math.sin(x / 7 + 1) * 1.2;
-    for (let y = 0; y < ROWS; y++) {
-      const d = Math.abs(y - mid);
-      let shade = 0;
-      if (d < half * .45) shade = 3;
-      else if (d < half * .8) shade = rnd() < .75 ? 2 : 3;
-      else if (d < half * 1.15) shade = rnd() < .7 ? 1 : 2;
-      else if (d < half * 1.7) shade = rnd() < .22 ? 1 : 0;
-      else if (d < half * 2.3) shade = rnd() < .05 ? 1 : 0;
-      if (shade) rects.push(`<rect x="${x * CELL}" y="${y * CELL}" width="${CELL - 1}" height="${CELL - 1}" class="px${shade}"/>`);
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const FRAME_MS = 100;      // 10 kare/sn yeterli, pikselli görünüme de uyuyor
+  const DRIFT_MS = 14000;    // gürültü zamanının akış hızı
+  let cell = 12, cols = 0, rows = 0, pal = {};
+  const t0 = performance.now();
+
+  // Sabit tohumlu sahte rastgele: aynı (x, y) her zaman aynı değeri verir
+  const hash = (x, y) => {
+    const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const fade = t => t * t * (3 - 2 * t);
+  // 2B değer gürültüsü: ızgara köşelerindeki hash'ler arasında yumuşak geçiş
+  const noise = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    const u = fade(x - xi), v = fade(y - yi);
+    const a = hash(xi, yi), b = hash(xi + 1, yi);
+    const c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+  const pick = (list, x, y) => list[Math.floor(hash(x * 3.1 + 7, y * 1.7 + 3) * list.length)];
+
+  function readPalette() {
+    const cs = getComputedStyle(document.body);
+    const list = name => cs.getPropertyValue(name).trim().split(/\s+/).filter(Boolean);
+    cell = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cell')) || 12;
+    pal = {
+      core: list('--band-core'), island: list('--band-island'),
+      field: list('--band-field'), spark: list('--band-spark')
+    };
+  }
+
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cols = Math.ceil(r.width / cell);
+    rows = Math.floor(r.height / cell);
+    canvas.width = Math.round(r.width * dpr);
+    canvas.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function draw(now) {
+    ctx.clearRect(0, 0, cols * cell, rows * cell);
+    if (rows < 4 || !pal.core.length) return;
+    const t = reduce ? 0 : (now - t0) / DRIFT_MS;
+    // 0: bant ekranın üstünde tam görünür, 1: tamamen yukarı kaymış
+    const r = canvas.getBoundingClientRect();
+    const gone = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height)));
+    const mid = rows / 2;
+
+    for (let x = 0; x < cols; x++) {
+      const center = mid + (noise(x * .045 + t, 3.7) - .5) * rows * .32;
+      const half = rows * .18 + (noise(x * .07 - t * .6, 9.1) - .5) * rows * .14;
+      for (let y = 0; y < rows; y++) {
+        const jitter = (noise(x * .3, y * .3 + t) - .5) * .35;
+        const d = Math.abs(y + .5 - center) / half + jitter + gone * 1.4;
+        let layer = null;
+        if (d < .3) layer = pal.core;
+        else if (d < .58) layer = pal.island;
+        else if (d < .95) layer = pal.field;
+        else if (d < 1.3) {
+          // kenar: dışa doğru seyrelen tırtıklı geçiş
+          const keep = (1.3 - d) / .35;
+          if (hash(x, y) < keep * .85) layer = hash(x + 1, y) > .82 ? pal.spark : pal.field;
+        } else if (d < 1.9 && hash(x, y) > .975) layer = pal.spark;
+        if (!layer) continue;
+        ctx.fillStyle = pick(layer, x, y);
+        ctx.fillRect(x * cell, y * cell, cell - 1, cell - 1);
+      }
     }
   }
-  band.innerHTML = `<svg viewBox="0 0 ${COLS * CELL} ${ROWS * CELL}" preserveAspectRatio="xMidYMid slice" focusable="false">${rects.join('')}</svg>`;
+
+  let raf = 0, last = 0;
+  const loop = now => {
+    if (now - last >= FRAME_MS) { last = now; draw(now); }
+    raf = requestAnimationFrame(loop);
+  };
+
+  // Ekran dışındayken çizme
+  new IntersectionObserver(([e]) => {
+    cancelAnimationFrame(raf);
+    if (e.isIntersecting && !reduce) raf = requestAnimationFrame(loop);
+  }).observe(canvas);
+
+  // Hareket azaltılmışsa kare döngüsü yok; kaydırınca dağılma yine görünsün
+  window.addEventListener('scroll', () => { if (reduce) draw(performance.now()); else last = 0; }, { passive: true });
+
+  new ResizeObserver(() => { resize(); draw(performance.now()); }).observe(canvas);
+
+  // Tema değişince renkleri yeniden oku
+  new MutationObserver(() => { readPalette(); draw(performance.now()); })
+    .observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+
+  readPalette();
+  resize();
+  draw(performance.now());
 })();
