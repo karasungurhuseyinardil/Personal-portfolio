@@ -47,7 +47,7 @@
     <meta name="description"
         content="Hüseyin Ardıl Karasungur — Backend & Full Stack Developer skilled in Java, .NET and React.">
     <link rel="icon" type="image/svg+xml"
-        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%238b5cf6'/><text x='50%25' y='50%25' font-family='monospace' font-size='38' font-weight='bold' fill='white' dominant-baseline='central' text-anchor='middle'>HAK</text></svg>" />
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231F6F43'/><text x='50%25' y='50%25' font-family='monospace' font-size='38' font-weight='bold' fill='white' dominant-baseline='central' text-anchor='middle'>HAK</text></svg>" />
     <title>Hüseyin Ardıl Karasungur — Developer Portfolio</title>
 
     <!-- Open Graph -->
@@ -181,7 +181,7 @@
             left: 0;
             height: 3px;
             width: 0%;
-            background: linear-gradient(90deg, #8b5cf6, #6366f1, #06b6d4);
+            background: var(--px-2, #1F6F43);
             z-index: 9999;
             transition: width .1s linear;
             border-radius: 0 2px 2px 0;
@@ -189,7 +189,7 @@
     </style>
 </head>
 
-<body data-theme="dark">
+<body data-theme="light">
 
     <!-- İkon sprite'ı — sayfaya gömülü. Daha önce ayrı bir icons.svg dosyasından
          çağrılıyordu; gömülü hâlde dış referans çözümlemesine hiç bağlı değil. -->
@@ -250,9 +250,8 @@
 
     <div class="scroll-progress" id="scrollProgress"></div>
 
-    <!-- ═══════════════════════════════ CURSOR ═══════════════════════════════ -->
-    <div class="cursor-dot" id="cursorDot"></div>
-    <div class="cursor-ring" id="cursorRing"></div>
+    <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+    <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
 
     <!-- ═══════════════════════════════ HEADER ═══════════════════════════════ -->
     <header class="main-header" id="header">
@@ -297,9 +296,6 @@
     <main>
         <!-- ═══════════════════════════ HERO ═════════════════════════════════ -->
         <section id="home" class="hero-section">
-            <canvas class="hero-canvas" id="heroCanvas"></canvas>
-            <div class="hero-glow-1"></div>
-            <div class="hero-glow-2"></div>
 
             <div class="hero-container">
                 <div class="hero-content">
@@ -317,7 +313,7 @@
                             <span class="name-semi">;</span>
                         </span>
                     </h1>
-                    <div class="hero-role reveal-up" style="--rd:.15s">
+                    <div class="hero-role reveal-up" style="--rd:.15s" lang="en">
                         <span class="role-prefix">// </span>
                         <span class="role-text" id="roleText">Software Developer</span>
                         <span class="role-cursor">|</span>
@@ -361,34 +357,33 @@
                     </div>
                 </div>
 
-                <div class="hero-visual reveal-right" style="--rd:.1s">
-                    <div class="profile-wrap">
-                        <div class="profile-ring"></div>
-                        <div class="profile-ring ring-2"></div>
-                        <div class="profile-avatar">
-                            <span class="avatar-initials">HAK</span>
-                        </div>
-                        <div class="profile-badge badge-java">
-                            <svg class="ic" aria-hidden="true"><use href="#java"></use></svg>
-                            <span>Java</span>
-                        </div>
-                        <div class="profile-badge badge-dotnet">
-                            <svg class="ic" aria-hidden="true"><use href="#server"></use></svg>
-                            <span>.NET</span>
-                        </div>
-                        <div class="profile-badge badge-react">
-                            <svg class="ic" aria-hidden="true"><use href="#react"></use></svg>
-                            <span>React</span>
-                        </div>
+                <div class="hero-visual reveal-right" style="--rd:.1s" aria-hidden="true">
+                    <div class="win win-code">
+                        <div class="win-bar"><span class="win-dots"><i></i><i></i><i></i></span><span class="win-title">ProjectController.java</span></div>
+<pre class="win-body"><code><span class="tk-a">@RestController</span>
+<span class="tk-a">@RequestMapping</span>(<span class="tk-s">"/api/projects"</span>)
+<span class="tk-k">public class</span> <span class="tk-t">ProjectController</span> {
+
+  <span class="tk-k">private final</span> <span class="tk-t">ProjectService</span> service;
+
+  <span class="tk-a">@GetMapping</span>(<span class="tk-s">"/{id}"</span>)
+  <span class="tk-k">public</span> <span class="tk-t">ProjectDto</span> <span class="tk-f">get</span>(<span class="tk-a">@PathVariable</span> <span class="tk-t">Long</span> id) {
+    <span class="tk-k">return</span> service.<span class="tk-f">findById</span>(id);
+  }
+}</code></pre>
+                    </div>
+                    <div class="win win-term">
+                        <div class="win-bar"><span class="win-dots"><i></i><i></i><i></i></span><span class="win-title">terminal</span></div>
+<pre class="win-body"><code><span class="tk-p">$</span> ./mvnw spring-boot:run
+<span class="tk-c">Tomcat started on port 8080</span>
+<span class="tk-p">$</span> curl :8080/api/projects/1
+<span class="tk-ok">200 OK</span><span class="term-caret"></span></code></pre>
                     </div>
                 </div>
             </div>
-
-            <a href="#about" class="scroll-indicator" id="scrollIndicator">
-                <div class="scroll-line"></div>
-                <span data-en="Scroll down" data-tr="Aşağı kaydır">Scroll down</span>
-            </a>
         </section>
+
+        <div class="pixel-band" id="pixelBand" aria-hidden="true"></div>
 
         <!-- ═══════════════════════════ ABOUT ════════════════════════════════ -->
         <section id="about" class="section about-section">
@@ -660,7 +655,6 @@
                 </div>
 
                 <div class="carousel-wrapper">
-                    <button class="carousel-btn" id="expPrev" aria-label="Previous"><svg class="ic" aria-hidden="true"><use href="#chevron-left"></use></svg></button>
                     <div class="carousel-container" id="expCarousel">
                         <div class="timeline" id="expTimelineTrack">
                             <!-- 1 -->
@@ -673,8 +667,8 @@
                                                 data-tr="Backend Geliştirici">Backend Developer</h3>
                                             <div class="tl-company" id="exp1Company">
                                                 <svg class="ic" aria-hidden="true"><use href="#building"></use></svg>
-                                                <span data-en="Bilgera Software A.Ş."
-                                                    data-tr="Bilgera Yazılım A.Ş.">Bilgera Software A.Ş.</span>
+                                                <span data-en="Repzone Inc."
+                                                    data-tr="Repzone Inc.">Repzone Inc.</span>
                                             </div>
                                         </div>
                                         <div class="tl-right">
@@ -823,7 +817,6 @@
                             </div>
                         </div>
                     </div>
-                    <button class="carousel-btn" id="expNext" aria-label="Next"><svg class="ic" aria-hidden="true"><use href="#chevron-right"></use></svg></button>
                 </div>
             </div>
         </section>

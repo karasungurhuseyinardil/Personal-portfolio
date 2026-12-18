@@ -7,7 +7,8 @@
     /* Hide interactive / visual-only elements */
     #header,
     .loader,
-    #heroCanvas,
+    .pixel-band,
+    .hero-visual,
     .cursor-dot,
     .cursor-ring,
     .scroll-progress,

@@ -3,7 +3,7 @@
    Caches all core assets for offline use.
    Strategy: Cache-First for static assets, Network-First for HTML.
 ═══════════════════════════════════════════════════════════ */
-const CACHE_NAME = 'hak-portfolio-v10';
+const CACHE_NAME = 'hak-portfolio-v11';
 
 const STATIC_ASSETS = [
   '/',

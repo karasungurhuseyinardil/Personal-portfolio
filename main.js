@@ -19,118 +19,24 @@ if (document.readyState === 'loading') {
   startReveal();
 }
 
-/* ─── 2. HERO CANVAS PARTICLES ───────────────────────── */
-(function initCanvas() {
-  const canvas = $('#heroCanvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-
-  let W, H, dots = [];
-
-  function resize() {
-    W = canvas.width  = canvas.offsetWidth;
-    H = canvas.height = canvas.offsetHeight;
-  }
-
-  function createDots() {
-    dots = Array.from({ length: 80 }, () => ({
-      x: Math.random() * W,
-      y: Math.random() * H,
-      r: Math.random() * 1.5 + .3,
-      dx: (Math.random() - .5) * .4,
-      dy: (Math.random() - .5) * .4,
-      a: Math.random(),
-    }));
-  }
-
-  function draw() {
-    ctx.clearRect(0, 0, W, H);
-    // dots
-    dots.forEach(d => {
-      ctx.beginPath();
-      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(139,92,246,${d.a * .7})`;
-      ctx.fill();
-      d.x += d.dx; d.y += d.dy;
-      if (d.x < 0 || d.x > W) d.dx *= -1;
-      if (d.y < 0 || d.y > H) d.dy *= -1;
-    });
-    // lines between nearby dots
-    for (let i = 0; i < dots.length; i++) {
-      for (let j = i + 1; j < dots.length; j++) {
-        const dist = Math.hypot(dots[i].x - dots[j].x, dots[i].y - dots[j].y);
-        if (dist < 120) {
-          ctx.beginPath();
-          ctx.moveTo(dots[i].x, dots[i].y);
-          ctx.lineTo(dots[j].x, dots[j].y);
-          ctx.strokeStyle = `rgba(139,92,246,${(1 - dist / 120) * .15})`;
-          ctx.lineWidth = .5;
-          ctx.stroke();
-        }
-      }
-    }
-    requestAnimationFrame(draw);
-  }
-
-  resize();
-  createDots();
-  draw();
-  window.addEventListener('resize', () => { resize(); createDots(); });
-})();
-
 /* ─── 3. CUSTOM CURSOR ────────────────────────────────── */
+/* Nokta + halka. Renkler CSS'te (tema uyumlu); burada yalnızca konum ve
+   durum sınıfları değişiyor. Dokunmatik cihazlarda hiç başlamıyor. */
 (function initCursor() {
   const dot  = $('#cursorDot');
   const ring = $('#cursorRing');
   if (!dot || !ring || window.matchMedia('(pointer:coarse)').matches) return;
 
   document.addEventListener('mousemove', e => {
-    const x = e.clientX;
-    const y = e.clientY;
-    dot.style.left  = x + 'px';
-    dot.style.top   = y + 'px';
-    ring.style.left = x + 'px';
-    ring.style.top  = y + 'px';
-  });
+    const x = e.clientX + 'px';
+    const y = e.clientY + 'px';
+    dot.style.left = ring.style.left = x;
+    dot.style.top  = ring.style.top  = y;
+  }, { passive: true });
 
-  // Hover effect on interactive elements
   const hoverEls = 'a, button, .skill-card, .project-card, .stat-card, .contact-item';
-  const inputEls = 'input, textarea, select, [contenteditable="true"]';
-
   document.addEventListener('mouseover', e => {
-    if (e.target.closest(inputEls)) {
-      dot.style.opacity = '0';
-      ring.style.opacity = '0';
-    } else if (e.target.closest(hoverEls)) {
-      ring.style.width  = '56px';
-      ring.style.height = '56px';
-      ring.style.borderColor = 'rgba(139,92,246,.8)';
-    }
-  });
-
-  document.addEventListener('mouseout', e => {
-    if (e.target.closest(inputEls)) {
-      dot.style.opacity = '';
-      ring.style.opacity = '';
-    } else if (e.target.closest(hoverEls)) {
-      ring.style.width  = '36px';
-      ring.style.height = '36px';
-      ring.style.borderColor = 'rgba(139,92,246,.5)';
-    }
-  });
-
-  document.addEventListener('focusin', e => {
-    if (e.target.closest(inputEls)) {
-      dot.style.opacity = '0';
-      ring.style.opacity = '0';
-    }
-  });
-
-  document.addEventListener('focusout', e => {
-    if (e.target.closest(inputEls)) {
-      dot.style.opacity = '';
-      ring.style.opacity = '';
-    }
+    ring.classList.toggle('is-hover', !!e.target.closest(hoverEls));
   });
 })();
 
@@ -145,6 +51,17 @@ if (document.readyState === 'loading') {
     header.classList.toggle('scrolled', y > 20);
     if (backTop) backTop.classList.toggle('visible', y > 400);
   }, { passive: true });
+
+  // İletişim formu ve footer görünürken buton onların üstüne binmesin
+  if (backTop && 'IntersectionObserver' in window) {
+    const ends = ['#formSubmitBtn', '.main-footer'].map(sel => $(sel)).filter(Boolean);
+    const seen = new Set();
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target));
+      backTop.classList.toggle('at-end', seen.size > 0);
+    });
+    ends.forEach(el => io.observe(el));
+  }
 
   if (backTop) {
     backTop.addEventListener('click', () =>
@@ -186,7 +103,7 @@ if (document.readyState === 'loading') {
 
   // Exact mathematical active section detection
   function updateActiveSection() {
-    if (isClickScrolling || isWheelLocked) return;
+    if (isClickScrolling) return;
 
     let activeId = null;
     let maxVisibleHeight = 0;
@@ -255,79 +172,6 @@ if (document.readyState === 'loading') {
       }, 800); // 800ms covers CSS smooth scroll duration
     });
   });
-
-  // ─── DIRECT SECTION-TO-SECTION WHEEL (DESKTOP) ───
-  let isWheelLocked = false;
-  
-  window.addEventListener('wheel', (e) => {
-    // Only apply strict wheel jack on Desktop to preserve mobile touch ease
-    if (window.innerWidth < 992) return;
-
-    // Ignore tiny trackpad twitches
-    if (Math.abs(e.deltaY) < 30) return;
-
-    // Prevent default soft scrolling entirely so it doesn't get stuck between sections
-    // Or if currently animating, prevent the extra wheel ticks from stacking up
-    if (e.cancelable) e.preventDefault();
-    if (isWheelLocked || isClickScrolling) return;
-
-    // Find our current logical position by searching for the active navbar state
-    let currentIndex = Array.from(sections).findIndex(sec => {
-      const activeLink = Array.from(navLinks).find(l => l.classList.contains('active'));
-      return activeLink && sec.id === activeLink.dataset.section;
-    });
-
-    if (currentIndex === -1) currentIndex = 0;
-    let targetIndex = currentIndex;
-    
-    if (e.deltaY > 0) {
-      if (currentIndex < sections.length - 1) targetIndex = currentIndex + 1;
-    } else {
-      if (currentIndex > 0) targetIndex = currentIndex - 1;
-    }
-
-    if (targetIndex !== currentIndex) {
-       isWheelLocked = true;
-       
-       const targetSec = sections[targetIndex];
-       
-       // Handle known strict target areas (like footer offset preservation)
-       if (targetSec.id === 'contact') {
-         window.scrollTo({
-           top: document.documentElement.scrollHeight,
-           behavior: 'smooth'
-         });
-         history.pushState(null, null, '#contact');
-       } else if (targetSec.id === 'home') {
-         window.scrollTo({
-           top: 0,
-           behavior: 'smooth'
-         });
-         history.pushState(null, null, '#home');
-       } else {
-         window.scrollTo({
-           top: targetSec.offsetTop - 72,
-           behavior: 'smooth'
-         });
-         history.pushState(null, null, '#' + targetSec.id);
-       }
-       
-       // Update visual Active Nav instantaneously
-       navLinks.forEach(l => l.classList.remove('active'));
-       const targetLink = Array.from(navLinks).find(l => l.dataset.section === targetSec.id);
-       if (targetLink) targetLink.classList.add('active');
-
-       // Debounce scroll inputs strictly while smooth scroll computes and lands (1000ms is standard for fullpage CSS)
-       setTimeout(() => {
-           isWheelLocked = false;
-           updateActiveSection();
-       }, 1000); 
-    } else {
-       // Debounce edges (bouncing off top or bottom)
-       isWheelLocked = true;
-       setTimeout(() => isWheelLocked = false, 500); 
-    }
-  }, { passive: false });
 
   // Initial trigger
   updateActiveSection();
@@ -672,7 +516,7 @@ function startReveal() {
   const body = document.body;
   if (!btn) return;
 
-  const saved = localStorage.getItem('pf-theme') || 'dark';
+  const saved = localStorage.getItem('pf-theme') || 'light';
   applyTheme(saved);
 
   btn.addEventListener('click', () => {
@@ -690,16 +534,6 @@ function startReveal() {
   }
 })();
 
-/* ─── 14. SCROLL INDICATOR HIDE ──────────────────────── */
-(function initScrollIndicator() {
-  const si = $('#scrollIndicator');
-  if (!si) return;
-  window.addEventListener('scroll', () => {
-    si.style.opacity = window.scrollY > 80 ? '0' : '1';
-    si.style.transition = 'opacity .4s ease';
-  }, { passive: true });
-})();
-
 /* ─── 15. SCROLL PROGRESS BAR ─────────────────────────── */
 (function initScrollProgress() {
   const bar = $('#scrollProgress');
@@ -708,40 +542,6 @@ function startReveal() {
     const max = document.documentElement.scrollHeight - window.innerHeight;
     bar.style.width = (window.scrollY / max * 100).toFixed(1) + '%';
   }, { passive: true });
-})();
-
-/* ─── 16. BUTTON RIPPLE EFFECT ────────────────────────── */
-(function initRipple() {
-  $$('.btn').forEach(btn => {
-    btn.addEventListener('click', function(e) {
-      const rect = btn.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      const ripple = document.createElement('span');
-      const size = Math.max(rect.width, rect.height) * 2;
-      ripple.style.cssText = `
-        position:absolute;
-        width:${size}px; height:${size}px;
-        left:${x - size/2}px; top:${y - size/2}px;
-        background:rgba(255,255,255,.25);
-        border-radius:50%;
-        pointer-events:none;
-        transform:scale(0);
-        animation:rippleOut .55s ease-out forwards;
-      `;
-      btn.style.position = 'relative';
-      btn.style.overflow = 'hidden';
-      btn.appendChild(ripple);
-      setTimeout(() => ripple.remove(), 600);
-    });
-  });
-})();
-
-/* ─── Inject ripple keyframe once ───────────────────── */
-(function() {
-  const s = document.createElement('style');
-  s.textContent = `@keyframes rippleOut{to{transform:scale(1);opacity:0;}}`;
-  document.head.appendChild(s);
 })();
 
 /* ═══════════════════════════════════════════════════════════
@@ -853,7 +653,7 @@ function showToast(msg, type = 'success') {
       /* skill levels */
       'lvl.advanced': 'Advanced', 'lvl.intermediate': 'Intermediate',
       /* experience */
-      'exp1.role': 'Backend Developer', 'exp1.type': 'Full-time · Istanbul, TR', 'exp1.comp': '<svg class="ic" aria-hidden="true"><use href="#building"></use></svg> Bilgera Software A.Ş.', 'exp1.date': '<svg class="ic" aria-hidden="true"><use href="#calendar"></use></svg> Aug 2025 – Present', 
+      'exp1.role': 'Backend Developer', 'exp1.type': 'Full-time · Istanbul, TR', 'exp1.comp': '<svg class="ic" aria-hidden="true"><use href="#building"></use></svg> Repzone Inc.', 'exp1.date': '<svg class="ic" aria-hidden="true"><use href="#calendar"></use></svg> Aug 2025 – Present', 
       'exp1.desc': 'Worked on backend development processes for the <strong>Repzone</strong> platform using .NET, focusing on API development and improving existing services. Also took on the <strong>Product Owner</strong> role for the Danone project — contributing to requirement definition, monitoring the development process and facilitating communication between partners.',
       'exp2.role': 'Backend Developer', 'exp2.type': 'Part-time · Istanbul, TR', 'exp2.comp': '<svg class="ic" aria-hidden="true"><use href="#building"></use></svg> Turkcell', 'exp2.date': '<svg class="ic" aria-hidden="true"><use href="#calendar"></use></svg> Aug 2024 – Dec 2024',
       'exp2.desc': 'Worked as a part-time backend developer in the <strong>Corporate Customer Relations Department</strong>. Contributed to backend systems using <strong>Java</strong> and <strong>Spring</strong>, helping maintain and extend existing enterprise-grade services.',
@@ -922,7 +722,7 @@ function showToast(msg, type = 'success') {
       'stat3.lbl': 'Teknik Beceri',       'stat4.lbl': 'Sertifika & Ödül',
       'tab.backend': 'Backend', 'tab.frontend': 'Frontend', 'tab.tools': 'Pratikler & Araçlar',
       'lvl.advanced': 'İleri Seviye', 'lvl.intermediate': 'Orta Seviye',
-      'exp1.role': 'Backend Geliştirici', 'exp1.type': 'Tam Zamanlı · İstanbul, TR', 'exp1.comp': '<svg class="ic" aria-hidden="true"><use href="#building"></use></svg> Bilgera Yazılım A.Ş.', 'exp1.date': '<svg class="ic" aria-hidden="true"><use href="#calendar"></use></svg> Ağu 2025 – Devam Ediyor',
+      'exp1.role': 'Backend Geliştirici', 'exp1.type': 'Tam Zamanlı · İstanbul, TR', 'exp1.comp': '<svg class="ic" aria-hidden="true"><use href="#building"></use></svg> Repzone Inc.', 'exp1.date': '<svg class="ic" aria-hidden="true"><use href="#calendar"></use></svg> Ağu 2025 – Devam Ediyor',
       'exp1.desc': '<strong>Repzone</strong> platformu için .NET kullanarak backend geliştirme süreçlerinde çalıştım; API geliştirme ve mevcut servislerin iyileştirilmesine odaklandım. Danone projesi için <strong>Ürün Sahibi</strong> rolünü üstlenerek gereksinimlerin tanımlanmasına, süreç takibine ve paydaşlar arası iletişim koordinasyonuna katkıda bulundum.',
       'exp2.role': 'Backend Geliştirici', 'exp2.type': 'Yarı Zamanlı · İstanbul, TR', 'exp2.comp': '<svg class="ic" aria-hidden="true"><use href="#building"></use></svg> Turkcell', 'exp2.date': '<svg class="ic" aria-hidden="true"><use href="#calendar"></use></svg> Ağu 2024 – Ara 2024',
       'exp2.desc': '<strong>Kurumsal Müşteri İlişkileri Departmanı\'nda</strong> yarı zamanlı backend geliştirici olarak çalıştım. <strong>Java</strong> ve <strong>Spring</strong> kullanarak mevcut kurumsal servislerin bakımına ve geliştirilmesine katkıda bulundum.',
@@ -1126,30 +926,6 @@ function showToast(msg, type = 'success') {
 
 
 /* ═══════════════════════════════════════════════════════════
-   FAZ 1 — 3D MOUSE TILT on project cards
-═══════════════════════════════════════════════════════════ */
-(function init3DTilt() {
-  // Respect reduced-motion preference
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-  const cards = document.querySelectorAll('.project-card');
-  const MAX   = 10; // max tilt degrees
-
-  cards.forEach(card => {
-    card.addEventListener('mousemove', e => {
-      const r = card.getBoundingClientRect();
-      const x = ((e.clientX - r.left) / r.width  - .5) * 2;   // -1 → +1
-      const y = ((e.clientY - r.top)  / r.height - .5) * -2;   // -1 → +1
-      card.style.transform = `perspective(800px) rotateY(${x * MAX}deg) rotateX(${y * MAX}deg) translateZ(8px)`;
-    });
-
-    card.addEventListener('mouseleave', () => {
-      card.style.transform = '';
-    });
-  });
-})();
-
-/* ═══════════════════════════════════════════════════════════
    EXPERIENCE SECTION CAROUSEL LOGIC
 ═══════════════════════════════════════════════════════════ */
 (function initExperienceCarousel() {
@@ -1227,4 +1003,35 @@ function showToast(msg, type = 'success') {
   setTimeout(updateCarouselConfig, 50);
 })();
 
+/* ═══════════════════════════════════════════════════════════
+   PIXEL BAND — hero altındaki piksel şerit
+   Sabit tohumlu sözde-rastgele: her yüklemede aynı desen çıkar,
+   sayfa kaydığında titremez. Renkler CSS değişkenlerinden
+   (--px-1..3) geldiği için tema değişince kendiliğinden uyar.
+═══════════════════════════════════════════════════════════ */
+(function initPixelBand() {
+  const band = document.getElementById('pixelBand');
+  if (!band) return;
 
+  const COLS = 120, ROWS = 14, CELL = 12;
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  const rects = [];
+  for (let x = 0; x < COLS; x++) {
+    // Dalganın merkezi ve kalınlığı yavaşça değişiyor
+    const mid = ROWS / 2 + Math.sin(x / 11) * 2.2 + Math.sin(x / 4.3) * .8;
+    const half = 2.6 + Math.sin(x / 7 + 1) * 1.2;
+    for (let y = 0; y < ROWS; y++) {
+      const d = Math.abs(y - mid);
+      let shade = 0;
+      if (d < half * .45) shade = 3;
+      else if (d < half * .8) shade = rnd() < .75 ? 2 : 3;
+      else if (d < half * 1.15) shade = rnd() < .7 ? 1 : 2;
+      else if (d < half * 1.7) shade = rnd() < .22 ? 1 : 0;
+      else if (d < half * 2.3) shade = rnd() < .05 ? 1 : 0;
+      if (shade) rects.push(`<rect x="${x * CELL}" y="${y * CELL}" width="${CELL - 1}" height="${CELL - 1}" class="px${shade}"/>`);
+    }
+  }
+  band.innerHTML = `<svg viewBox="0 0 ${COLS * CELL} ${ROWS * CELL}" preserveAspectRatio="xMidYMid slice" focusable="false">${rects.join('')}</svg>`;
+})();
