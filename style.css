@@ -525,7 +525,7 @@ strong {
 ═══════════════════════════════════════════════════════════ */
 .hero-section {
     position: relative;
-    padding: calc(var(--nav-h) + 4.5rem) 0 3.5rem;
+    padding: calc(var(--nav-h) + 1.5rem) 0 1.5rem;
 }
 
 .hero-container {
@@ -786,7 +786,7 @@ strong {
 
 /* ─── Piksel şerit (main.js → initPixelBand) ─── */
 .pixel-band {
-    margin: 1rem 0;
+    margin: 0;
 }
 
 .pixel-band canvas {
@@ -805,7 +805,7 @@ strong {
    BÖLÜM İSKELETİ
 ═══════════════════════════════════════════════════════════ */
 .section {
-    padding: 6rem 0;
+    padding: 4rem 0;
     scroll-margin-top: var(--nav-h);
 }
 
@@ -1832,7 +1832,7 @@ body:has(input:hover, input:focus, textarea:hover, textarea:focus) .cursor-ring 
 
 @media (max-width: 640px) {
     .hero-section {
-        padding-top: calc(var(--nav-h) + 2.5rem);
+        padding-top: calc(var(--nav-h) + 1.5rem);
     }
 
     /* Terminal kodun üstüne binmesin: altına, hafif taşarak */
@@ -1864,7 +1864,7 @@ body:has(input:hover, input:focus, textarea:hover, textarea:focus) .cursor-ring 
     }
 
     .section {
-        padding: 4.5rem 0;
+        padding: 3rem 0;
     }
 
     .section-header {
